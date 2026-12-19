@@ -1,0 +1,22 @@
+{
+  "name": "streak-doctor",
+  "version": "0.1.0",
+  "description": "Watchdog pipeline commit harian: cek task scheduler, lock git basi, commit belum push, identitas git; auto-fix yang aman. Juga MCP server.",
+  "type": "module",
+  "bin": {
+    "streak-doctor": "index.js"
+  },
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "check": "node index.js",
+    "doctor": "node index.js --fix"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
+}
