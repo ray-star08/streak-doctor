@@ -48,6 +48,7 @@ const env = {
   STREAK_DOCTOR_REPOS_DIR: reposDir,
   STREAK_DOCTOR_DATA_DIR: dataDir,
   STREAK_DOCTOR_STATE: path.join(tmp, 'incidents.jsonl'),
+  STREAK_DOCTOR_EXTRA_REPOS: '',
   STREAK_DOCTOR_NO_TOAST: '1'
 };
 Object.assign(process.env, env);

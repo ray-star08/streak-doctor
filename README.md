@@ -38,3 +38,7 @@ npm run smoke   # fixture repo di temp dir: lock basi, commit belum push, MCP
 ```
 
 Test tidak menyentuh repo asli — `STREAK_DOCTOR_REPOS_DIR` / `STREAK_DOCTOR_DATA_DIR` menunjuk ke fixture.
+
+## Repo tambahan di luar `source\repos`
+
+Default ikut dipantau: `C:\Users\Gynda\git-maintenance` (via `STREAK_DOCTOR_EXTRA_REPOS`, pisah dengan `;`).

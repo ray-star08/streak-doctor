@@ -15,6 +15,8 @@ import * as z from 'zod/v4';
 
 const REPOS_DIR = process.env.STREAK_DOCTOR_REPOS_DIR || 'C:\\Users\\Gynda\\source\\repos';
 const DATA_DIR = process.env.STREAK_DOCTOR_DATA_DIR || path.join(REPOS_DIR, 'daily-log', 'data');
+const EXTRA_REPOS = (process.env.STREAK_DOCTOR_EXTRA_REPOS ?? 'C:\\Users\\Gynda\\git-maintenance')
+  .split(';').filter(Boolean);
 const EXPECTED_EMAIL = 'raytraiblaze@gmail.com';
 const TASKS = ['GitMaintenance', 'DailyLog06', 'DailyLog11', 'DailyLog16', 'DailyLog21'];
 const STALE_MINUTES = 10;
@@ -33,6 +35,20 @@ function run(cmd, args, opts = {}) {
 }
 const ps = (script) => run('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', b64utf16(script)]);
 const git = (...args) => run('git', args);
+
+// Semua repo yang dipantau: source\repos + repo di luar folder itu (git-maintenance).
+function repoDirs() {
+  const dirs = [];
+  try {
+    for (const d of fs.readdirSync(REPOS_DIR, { withFileTypes: true })) {
+      if (d.isDirectory() && fs.existsSync(path.join(REPOS_DIR, d.name, '.git'))) dirs.push({ name: d.name, dir: path.join(REPOS_DIR, d.name) });
+    }
+  } catch { /* folder tidak ada = tidak ada repo */ }
+  for (const e of EXTRA_REPOS) {
+    if (fs.existsSync(path.join(e, '.git'))) dirs.push({ name: path.basename(e), dir: e });
+  }
+  return dirs;
+}
 
 async function notify(title, message) {
   if (NO_TOAST) return;
@@ -84,22 +100,16 @@ ConvertTo-Json -InputObject @($out) -Compress`);
 // index.lock basi = penyebab streak mati 3 minggu (kasus 26 Nov). Hapus kalau >10 menit.
 async function checkStaleLocks(fix) {
   const incidents = [];
-  let repoDirs = [];
-  try {
-    repoDirs = fs.readdirSync(REPOS_DIR, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && fs.existsSync(path.join(REPOS_DIR, d.name, '.git')))
-      .map((d) => path.join(REPOS_DIR, d.name));
-  } catch { return incidents; }
-  for (const repo of repoDirs) {
-    const lock = path.join(repo, '.git', 'index.lock');
+  for (const repo of repoDirs()) {
+    const lock = path.join(repo.dir, '.git', 'index.lock');
     if (!fs.existsSync(lock)) continue;
     const ageMin = (Date.now() - fs.statSync(lock).mtimeMs) / 60000;
     if (ageMin < STALE_MINUTES) continue;
     if (fix) {
-      try { fs.rmSync(lock); incidents.push({ check: 'locks', level: 'warn', detail: `index.lock basi ${Math.round(ageMin)} mnt di ${path.basename(repo)} → dihapus`, fixed: true }); }
-      catch (e) { incidents.push({ check: 'locks', level: 'crit', detail: `gagal hapus lock di ${path.basename(repo)}: ${e.message}`, fixed: false }); }
+      try { fs.rmSync(lock); incidents.push({ check: 'locks', level: 'warn', detail: `index.lock basi ${Math.round(ageMin)} mnt di ${repo.name} → dihapus`, fixed: true }); }
+      catch (e) { incidents.push({ check: 'locks', level: 'crit', detail: `gagal hapus lock di ${repo.name}: ${e.message}`, fixed: false }); }
     } else {
-      incidents.push({ check: 'locks', level: 'warn', detail: `index.lock basi ${Math.round(ageMin)} mnt di ${path.basename(repo)}`, fixed: false });
+      incidents.push({ check: 'locks', level: 'warn', detail: `index.lock basi ${Math.round(ageMin)} mnt di ${repo.name}`, fixed: false });
     }
   }
   return incidents;
@@ -126,13 +136,7 @@ async function checkFreshness() {
 // Commit lokal yang belum ke-push (hanya lapor; push otomatis terlalu berisiko).
 async function checkUnpushed() {
   const incidents = [];
-  let dirs = [];
-  try {
-    dirs = fs.readdirSync(REPOS_DIR, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && fs.existsSync(path.join(REPOS_DIR, d.name, '.git')))
-      .map((d) => ({ name: d.name, dir: path.join(REPOS_DIR, d.name) }));
-  } catch { return incidents; }
-  for (const r of dirs) {
+  for (const r of repoDirs()) {
     const up = await git('-C', r.dir, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}');
     if (up.code !== 0) continue;
     const { code, stdout } = await git('-C', r.dir, 'rev-list', '--count', '@{u}..HEAD');
@@ -153,13 +157,7 @@ async function checkIdentity() {
 // Informasi: jumlah commit hari ini per repo (bukan insiden).
 async function todayCounts() {
   const out = {};
-  let dirs = [];
-  try {
-    dirs = fs.readdirSync(REPOS_DIR, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && fs.existsSync(path.join(REPOS_DIR, d.name, '.git')))
-      .map((d) => ({ name: d.name, dir: path.join(REPOS_DIR, d.name) }));
-  } catch { return out; }
-  for (const r of dirs) {
+  for (const r of repoDirs()) {
     const { code, stdout } = await git('-C', r.dir, 'log', '--since=midnight', '--pretty=oneline');
     if (code === 0) out[r.name] = stdout.trim() === '' ? 0 : stdout.trim().split('\n').length;
   }
