@@ -182,6 +182,23 @@ async function runChecks({ fix = false } = {}) {
   return { incidents, counts, total: Object.values(counts).reduce((a, b) => a + b, 0) };
 }
 
+const toastKey = (i) => `${i.check}|${i.detail}`;
+
+// Insiden yang sudah di-toast dalam beberapa jam terakhir. Dibaca SEBELUM runChecks
+// menulis state baru, supaya insiden dari run ini tidak dianggap "sudah pernah".
+function toastBaseline(hours = 6) {
+  const cutoff = Date.now() - hours * 3600000;
+  const seen = new Set();
+  try {
+    for (const line of fs.readFileSync(STATE_FILE, 'utf8').split('\n')) {
+      if (!line) continue;
+      const rec = JSON.parse(line);
+      if (Date.parse(rec.ts) >= cutoff) seen.add(toastKey(rec));
+    }
+  } catch { /* state kosong = semua insiden dianggap baru */ }
+  return seen;
+}
+
 function report({ incidents, counts, total }) {
   const lines = [];
   lines.push(`commit hari ini: ${total}`);
@@ -216,10 +233,12 @@ if (isMain) {
     console.error('streak-doctor running on stdio');
   } else {
     const fix = args.includes('--fix');
+    const baseline = fix ? toastBaseline() : null;
     const result = await runChecks({ fix });
     console.log(args.includes('--json') ? JSON.stringify(result) : report(result));
-    if (fix && result.incidents.length > 0) {
-      await notify('streak-doctor', result.incidents.map((i) => i.detail).join('; ').slice(0, 200));
+    const fresh = baseline ? result.incidents.filter((i) => !baseline.has(toastKey(i))) : [];
+    if (fresh.length > 0) {
+      await notify('streak-doctor', fresh.map((i) => i.detail).join('; ').slice(0, 200));
     }
     if (fix && result.total === 0 && new Date().getHours() >= 20) {
       await notify('streak-doctor', 'Hari ini belum ada commit sama sekali.');
@@ -227,4 +246,4 @@ if (isMain) {
   }
 }
 
-export { runChecks, report, checkStaleLocks, checkUnpushed, checkIdentity };
+export { runChecks, report, checkStaleLocks, checkUnpushed, checkIdentity, toastBaseline, toastKey };

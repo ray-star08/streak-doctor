@@ -74,6 +74,14 @@ const realEmail = execFileSync('git', ['config', '--global', '--get', 'user.emai
 assert.equal(identity.length, realEmail === 'raytraiblaze@gmail.com' ? 0 : 1, 'identity check harus konsisten dengan config global');
 console.log('cek identitas ok');
 
+// Toast dedup: insiden identik dalam 6 jam terakhir tidak di-toast ulang.
+fs.writeFileSync(env.STREAK_DOCTOR_STATE, JSON.stringify({ ts: new Date().toISOString(), check: 'x', detail: 'y' }) + '\n');
+const baseline = mod.toastBaseline();
+assert.ok(baseline.has(mod.toastKey({ check: 'x', detail: 'y' })), 'insiden baru harus masuk baseline');
+const fresh = [{ check: 'x', detail: 'y' }, { check: 'x', detail: 'z' }].filter((i) => !baseline.has(mod.toastKey(i)));
+assert.equal(fresh.length, 1, 'insiden identik harus tersaring, yang baru lolos');
+console.log('dedup toast ok');
+
 // MCP end-to-end: spawn server sungguhan dengan env fixture.
 // Tanam ulang lock basi: streak_status harus mendeteksi TANPA menghapus (read-only).
 fs.writeFileSync(lock, '');
