@@ -2,6 +2,7 @@
 // streak-doctor: watchdog pipeline commit harian.
 //   node index.js         → laporan (read-only)
 //   node index.js --fix   → laporan + perbaikan aman (hapus index.lock basi, ulang task gagal) + toast
+//   node index.js --json  → laporan sebagai satu baris JSON (bisa digabung dengan --fix)
 //   node index.js serve   → MCP server (tool: streak_status, streak_doctor)
 // ponytail: satu file; pecah kalau sudah lewat ~5 check.
 import { execFile } from 'node:child_process';
@@ -209,18 +210,18 @@ function createServer() {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const mode = process.argv[2] ?? '';
-  if (mode === 'serve') {
+  const args = process.argv.slice(2);
+  if (args.includes('serve')) {
     serveStdio(createServer);
     console.error('streak-doctor running on stdio');
   } else {
-    const result = await runChecks({ fix: mode === '--fix' });
-    const text = report(result);
-    console.log(text);
-    if (mode === '--fix' && result.incidents.length > 0) {
+    const fix = args.includes('--fix');
+    const result = await runChecks({ fix });
+    console.log(args.includes('--json') ? JSON.stringify(result) : report(result));
+    if (fix && result.incidents.length > 0) {
       await notify('streak-doctor', result.incidents.map((i) => i.detail).join('; ').slice(0, 200));
     }
-    if (mode === '--fix' && result.total === 0 && new Date().getHours() >= 20) {
+    if (fix && result.total === 0 && new Date().getHours() >= 20) {
       await notify('streak-doctor', 'Hari ini belum ada commit sama sekali.');
     }
   }
