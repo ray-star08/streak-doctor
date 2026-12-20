@@ -17,6 +17,7 @@ Watchdog untuk pipeline commit harian di mesin ini. Dibikin setelah insiden nyat
 ```sh
 node index.js          # laporan read-only
 node index.js --fix    # laporan + perbaikan aman + toast kalau ada insiden
+node index.js --json   # laporan sebagai JSON (bisa digabung: --fix --json)
 node index.js serve    # MCP server (stdio)
 ```
 
