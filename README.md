@@ -6,7 +6,7 @@ Watchdog untuk pipeline commit harian di mesin ini. Dibikin setelah insiden nyat
 
 | Cek | Insiden | Auto-fix (`--fix`) |
 |-----|---------|--------------------|
-| `tasks` | Task Scheduler (`GitMaintenance`, `DailyLog06/11/16/21`) hasil terakhir non-zero (mis. di-kill `0xC000013A`) atau task hilang | Jalankan ulang task (satu kali) |
+| `tasks` | Task Scheduler (`GitMaintenance`, `DailyLog00..22`) hasil terakhir non-zero (mis. di-kill `0xC000013A`) atau task hilang | Jalankan ulang task (satu kali) |
 | `locks` | `index.lock` basi >10 menit di repo mana pun | Hapus lock |
 | `freshness` | `daily-log/data/*.jsonl` terakhir >12 jam lalu | – |
 | `unpushed` | Repo dengan commit lokal belum di-push | – (sengaja: push otomatis terlalu berisiko) |

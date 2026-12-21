@@ -19,7 +19,7 @@ const DATA_DIR = process.env.STREAK_DOCTOR_DATA_DIR || path.join(REPOS_DIR, 'dai
 const EXTRA_REPOS = (process.env.STREAK_DOCTOR_EXTRA_REPOS ?? 'C:\\Users\\Gynda\\git-maintenance')
   .split(';').filter(Boolean);
 const EXPECTED_EMAIL = 'raytraiblaze@gmail.com';
-const TASKS = ['GitMaintenance', 'DailyLog06', 'DailyLog11', 'DailyLog16', 'DailyLog21'];
+const TASKS = ['GitMaintenance', 'DailyLog00', 'DailyLog02', 'DailyLog04', 'DailyLog06', 'DailyLog08', 'DailyLog10', 'DailyLog12', 'DailyLog14', 'DailyLog16', 'DailyLog18', 'DailyLog20', 'DailyLog22'];
 const STALE_MINUTES = 10;
 const FRESH_HOURS = 12;
 const STATE_FILE = process.env.STREAK_DOCTOR_STATE || path.join(import.meta.dirname, 'incidents.jsonl');
